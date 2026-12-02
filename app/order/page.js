@@ -9,22 +9,62 @@ import OrderBadge from '@/components/OrderBadge';
 
 function Order() {
   const sp = useSearchParams();
+  const orderId = sp.get('id');
   const [o, setO] = useState(null), [err, setErr] = useState('');
+  const [mobile, setMobile] = useState(''), [needsMobile, setNeedsMobile] = useState(false), [busy, setBusy] = useState(false);
   const isNew = sp.get('new') === '1';
-  async function load(i, mm) {
-    setErr(''); const r = await fetch(`/api/orders/${encodeURIComponent(i.trim())}?mobile=${mm}`); const j = await r.json();
-    if (!r.ok) { setO(null); return setErr(j.error); }
-    setO(j);
+  const orderPath = orderId ? '/api/orders/' + encodeURIComponent(orderId.trim()) : '';
+  useEffect(() => {
+    if (!orderPath) return;
+    const controller = new AbortController();
+    setO(null);
+    setErr('');
+    setNeedsMobile(false);
+    (async () => {
+      try {
+        const response = await fetch(orderPath, { cache: 'no-store', signal: controller.signal });
+        if (response.status === 404) return setNeedsMobile(true);
+        if (!response.ok) throw new Error();
+        setO(await response.json());
+      } catch {
+        if (!controller.signal.aborted) setErr('Could not load your order. Please refresh to try again.');
+      }
+    })();
+    return () => controller.abort();
+  }, [orderPath]);
 
+  async function verifyMobile(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const response = await fetch(orderPath + '?mobile=' + encodeURIComponent(mobile), { cache: 'no-store' });
+      if (response.status === 404) return setErr('Order not found. Check the mobile number you used at checkout.');
+      if (!response.ok) throw new Error();
+      setO(await response.json());
+      setNeedsMobile(false);
+    } catch {
+      setErr('Could not load your order. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
-  useEffect(() => { if (sp.get('id') && sp.get('m')) load(sp.get('id'), sp.get('m')).catch(() => setErr('Could not load your order. Please refresh to try again.')); }, []); // eslint-disable-line
   const showThanks = Boolean(isNew && o?.confirmed);
   useEffect(() => { if (showThanks) trackPlacedOrder(o); }, [showThanks, o]);
-  if (!sp.get('id') || !sp.get('m')) redirect('/shop');
+  if (!orderId) redirect('/shop');
   return (
     <div className="wrap max-w-2xl py-10">
       {showThanks && <div className="mb-5 rounded-2xl bg-forest p-5 text-cream"><h1 className="!text-turmeric text-3xl">Thank you! Order placed 🎉</h1><p className="mt-1">Your order ID is <b>{o.id}</b>.</p></div>}
-      {!o && (err ? <p className="err" role="alert">{err}</p> : <p role="status">Loading your order…</p>)}
+      {err && <p className="err mb-3" role="alert">{err}</p>}
+      {needsMobile && <form className="card max-w-sm space-y-3 p-5" onSubmit={verifyMobile}>
+        <h1 className="text-xl">View your order</h1>
+        <label className="label" htmlFor="order-mobile">Mobile number used at checkout</label>
+        <input id="order-mobile" className="input" type="tel" inputMode="numeric" autoComplete="tel-national" required
+          pattern="[0-9]{10}" maxLength={10} value={mobile} onChange={event => setMobile(event.target.value.replace(/\D/g, ''))} />
+        <button className="btn-primary" disabled={busy}>{busy ? 'Checking…' : 'View order'}</button>
+      </form>}
+      {!o && !err && !needsMobile && <p role="status">Loading your order…</p>}
       {o && <div className="card space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>Order <b>{o.id}</b></span><OrderBadge status={checkoutStatus(o)} />

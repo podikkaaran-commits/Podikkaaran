@@ -1,7 +1,18 @@
 import Script from 'next/script';
 
+const container = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-N73VZF2W';
+const gtm = /^GTM-[A-Z0-9]+$/.test(container) ? container : null;
+
+export function GoogleTagFallback() {
+  if (!gtm) return null;
+  return <noscript>
+    <iframe src={`https://www.googletagmanager.com/ns.html?id=${gtm}`} height="0" width="0"
+      style={{ display: 'none', visibility: 'hidden' }} title="Google Tag Manager" referrerPolicy="no-referrer" />
+  </noscript>;
+}
+
 export default function Analytics() {
-  const gtm = process.env.NEXT_PUBLIC_GTM_ID, ga = process.env.NEXT_PUBLIC_GA4_ID, px = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const ga = process.env.NEXT_PUBLIC_GA4_ID, px = process.env.NEXT_PUBLIC_META_PIXEL_ID;
   const directGA = ga && !gtm; // avoid double-counting when GA4 is also configured inside GTM
   return (
     <>

@@ -8,17 +8,22 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import WhatsApp from '@/components/WhatsApp';
-import Analytics from '@/components/Analytics';
+import Analytics, { GoogleTagFallback } from '@/components/Analytics';
 import JsonLd from '@/components/JsonLd';
 import { orgSchema, localSchema } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
+const googleVerification = [...new Set([
+  'TADuxlrykb1iMJbXQmbb0EnkpNaPLCNLnkBkL7dz3zA',
+  process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim(),
+].filter(Boolean))];
+
 export const metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: 'Homemade Podi Online in Chennai | PODIKKAARAN – Amma Samayal Taste', template: '%s | PODIKKAARAN' },
   description: 'Buy homemade South Indian podi online – Curry Leaf, Moringa & Paruppu Podi at ₹69. Podi delivery in Chennai and across India. COD available.',
   openGraph: { type: 'website', siteName: 'PODIKKAARAN', locale: 'en_IN', images: ['/images/curry-pouch.jpg'] },
-  verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } : undefined,
+  verification: { google: googleVerification },
 };
 export const viewport = { themeColor: '#174D2B' };
 
@@ -32,6 +37,7 @@ export default async function RootLayout({ children }) {
         <JsonLd data={orgSchema()} /><JsonLd data={localSchema()} />
       </head>
       <body>
+        <GoogleTagFallback />
         <CartProvider products={products} settings={settings}>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
           {rawSettings.shipping.freeEnabled && <div className="bg-forest px-4 py-2 text-center text-sm font-semibold text-cream">

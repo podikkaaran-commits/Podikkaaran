@@ -45,7 +45,7 @@ export default function Checkout() {
     return e;
   };
   const trackPay = (m) => track('add_payment_info', { value: total, payment_type: m, items: lines.map((l) => itemOf(l, l.qty)) });
-  const done = (id, mobile) => { clear(); router.push(`/order?id=${id}&m=${mobile}&new=1`); };
+  const done = (id) => { clear(); router.push(`/order?id=${encodeURIComponent(id)}&new=1`); };
 
   async function submit(e) {
     e.preventDefault();
@@ -64,7 +64,7 @@ export default function Checkout() {
         body: JSON.stringify({ customer: { ...f, pincode: pin }, items, combos, coupon: coupon?.code, expectedTotal: total, paymentMethod: pay }) });
       const j = await r.json();
       if (!r.ok) { setErrs(j.errors || {}); setMsg(j.errors?.items || j.errors?.coupon || j.errors?.payment || j.error || 'Please correct the highlighted fields.'); setBusy(false); return; }
-      if (j.method === 'cod') return done(j.orderId, j.mobile);
+      if (j.method === 'cod') return done(j.orderId);
       let verificationStarted = false;
       const rz = new window.Razorpay({
         key: j.razorpay.keyId, amount: j.razorpay.amount, currency: 'INR', order_id: j.razorpay.orderId, name: 'PODIKKAARAN', description: `Order ${j.orderId}`,
@@ -74,7 +74,7 @@ export default function Checkout() {
           const request = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...resp, orderId: j.orderId }) };
           for (let attempt = 0; attempt < 4; attempt += 1) {
             const verification = await fetch('/api/payments/razorpay/verify', request).catch(() => null);
-            if (verification?.ok) return done(j.orderId, j.mobile);
+            if (verification?.ok) return done(j.orderId);
             if (verification && verification.status !== 409) break;
             if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 1500));
           }
@@ -83,7 +83,7 @@ export default function Checkout() {
         },
         modal: { ondismiss: () => {
           if (verificationStarted) return;
-          setAwaitingOrder(`/order?id=${j.orderId}&m=${j.mobile}`);
+          setAwaitingOrder(`/order?id=${encodeURIComponent(j.orderId)}`);
           setBusy(false);
         } },
       });

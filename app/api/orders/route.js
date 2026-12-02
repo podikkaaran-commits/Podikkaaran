@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { buildOrder, insertOrder, notifyAdmin } from '@/lib/orders';
+import { rememberOrderMobile } from '@/lib/order-access';
 
 export async function POST(req) {
   let body; try { body = await req.json(); } catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }); }
@@ -14,7 +15,8 @@ export async function POST(req) {
       return NextResponse.json({ errors: { items: message } }, { status: 409 });
     }
     await notifyAdmin(order);
-    return NextResponse.json({ orderId: order.id, mobile: order.customer.mobile, method: 'cod' });
+    return rememberOrderMobile(NextResponse.json({ orderId: order.id, mobile: order.customer.mobile, method: 'cod' }),
+      req, order.id, order.customer.mobile);
   }
 
   // Online payment: create a Razorpay order; the order is NOT confirmed until the signature is verified.
@@ -29,5 +31,6 @@ export async function POST(req) {
   const rz = await r.json();
   order.payment.razorpayOrderId = rz.id;
   await insertOrder(order);
-  return NextResponse.json({ orderId: order.id, mobile: order.customer.mobile, method: 'razorpay', razorpay: { keyId: key, orderId: rz.id, amount: rz.amount } });
+  return rememberOrderMobile(NextResponse.json({ orderId: order.id, mobile: order.customer.mobile, method: 'razorpay',
+    razorpay: { keyId: key, orderId: rz.id, amount: rz.amount } }), req, order.id, order.customer.mobile);
 }
