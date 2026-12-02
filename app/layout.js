@@ -21,7 +21,7 @@ const googleVerification = [...new Set([
 export const metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: 'Homemade Podi Online in Chennai | PODIKKAARAN – Amma Samayal Taste', template: '%s | PODIKKAARAN' },
-  description: 'Buy homemade South Indian podi online – Curry Leaf, Moringa & Paruppu Podi at ₹69. Podi delivery in Chennai and across India. COD available.',
+  description: 'Buy homemade South Indian podi online – Curry Leaf, Moringa & Paruppu Podi. Podi delivery in Chennai and across India. COD available.',
   openGraph: { type: 'website', siteName: 'PODIKKAARAN', locale: 'en_IN', images: ['/images/curry-pouch.jpg'] },
   verification: { google: googleVerification },
 };

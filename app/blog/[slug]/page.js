@@ -15,5 +15,5 @@ export default function Post({ params }) {
   return (<><JsonLd data={ld} /><Breadcrumb list={[['Blog', '/blog'], [p.title, `/blog/${p.slug}`]]} />
     <article className="wrap prose-pk max-w-2xl py-8"><h1 className="mb-2 text-3xl sm:text-4xl">{p.title}</h1><time className="text-xs" dateTime={p.date}>{p.date}</time>
       <div className="mt-5">{p.body.map(([t, x], i) => (t === 'h' ? <h2 key={i}>{x}</h2> : <p key={i}>{x}</p>))}</div>
-      <div className="card mt-8 p-5"><p className="mb-2 font-semibold">Try homemade podi from PODIKKAARAN</p><Link href="/shop" className="btn-primary">Shop podi – ₹69</Link></div></article></>);
+      <div className="card mt-8 p-5"><p className="mb-2 font-semibold">Try homemade podi from PODIKKAARAN</p><Link href="/shop" className="btn-primary">Shop podi</Link></div></article></>);
 }

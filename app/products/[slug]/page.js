@@ -8,9 +8,9 @@ import { productSchema } from '@/lib/schema';
 
 export const dynamic = 'force-dynamic';
 const SEO = {
-  'curry-leaf-podi': ['Curry Leaf Podi Online – Homemade, 100g ₹69', 'Buy homemade Curry Leaf Podi online. Made with curry leaves, dals and spices. ₹69 per 100g. Podi delivery in Chennai and across India. COD available.'],
-  'moringa-podi': ['Moringa Podi Online – Homemade, 100g ₹69', 'Buy homemade Moringa (Murungai) Podi online. ₹69 per 100g. Delivery in Chennai and across India. Cash on Delivery available.'],
-  'paruppu-podi': ['Paruppu Podi Online – Traditional Homemade, 100g ₹69', 'Buy traditional homemade Paruppu (dal) Podi online. ₹69 per 100g. Podi delivery in Chennai and across India. COD available.'],
+  'curry-leaf-podi': ['Curry Leaf Podi Online – Homemade, 100g', 'Buy homemade Curry Leaf Podi online. Made with curry leaves, dals and spices. Podi delivery in Chennai and across India. COD available.'],
+  'moringa-podi': ['Moringa Podi Online – Homemade, 100g', 'Buy homemade Moringa (Murungai) Podi online. Delivery in Chennai and across India. Cash on Delivery available.'],
+  'paruppu-podi': ['Paruppu Podi Online – Traditional Homemade, 100g', 'Buy traditional homemade Paruppu (dal) Podi online. Podi delivery in Chennai and across India. COD available.'],
 };
 export async function generateMetadata({ params }) {
   const p = await getProduct(params.slug); if (!p) return {};
