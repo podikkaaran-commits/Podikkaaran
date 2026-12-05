@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import WhatsApp from '@/components/WhatsApp';
 import Analytics, { GoogleTagFallback } from '@/components/Analytics';
+import StoreTraffic from '@/components/StoreTraffic';
 import JsonLd from '@/components/JsonLd';
 import { orgSchema, localSchema } from '@/lib/schema';
 
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }) {
           <CartDrawer /><WhatsApp />
         </CartProvider>
         <Analytics />
+        <StoreTraffic />
       </body>
     </html>
   );

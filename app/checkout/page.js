@@ -10,6 +10,7 @@ import { track, itemOf } from '@/lib/analytics';
 import ShippingProgress from '@/components/ShippingProgress';
 import OrderPricing from '@/components/OrderPricing';
 import CouponField from '@/components/CouponField';
+import { getBrowserCampaign } from '@/lib/traffic';
 
 const F = [['name', 'Full name', 'name', 'text'], ['mobile', 'Mobile number', 'tel', 'tel'], ['house', 'House / Flat number', 'address-line1', 'text'], ['street', 'Street address', 'address-line2', 'text'], ['area', 'Area', 'address-level3', 'text'], ['city', 'City', 'address-level2', 'text'], ['pincode', 'Pincode', 'postal-code', 'text']];
 
@@ -61,7 +62,8 @@ export default function Checkout() {
     setBusy(true); trackPay(pay);
     try {
       const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer: { ...f, pincode: pin }, items, combos, coupon: coupon?.code, expectedTotal: total, paymentMethod: pay }) });
+        body: JSON.stringify({ customer: { ...f, pincode: pin }, items, combos, coupon: coupon?.code,
+          expectedTotal: total, paymentMethod: pay, traffic: getBrowserCampaign() }) });
       const j = await r.json();
       if (!r.ok) { setErrs(j.errors || {}); setMsg(j.errors?.items || j.errors?.coupon || j.errors?.payment || j.error || 'Please correct the highlighted fields.'); setBusy(false); return; }
       if (j.method === 'cod') return done(j.orderId);
