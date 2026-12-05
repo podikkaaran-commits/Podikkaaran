@@ -1,7 +1,8 @@
 import { isAdmin } from '@/lib/auth';
-import { getOrders } from '@/lib/db';
+import { getOrders, getProducts } from '@/lib/db';
 import { courierCost, saleDate, salesByPeriod, salesInRange, salesSummary } from '@/lib/combo-sales';
 import { orderProfit } from '@/lib/combos';
+import { matchesOrderPayment } from '@/lib/order-status';
 
 export const dynamic = 'force-dynamic';
 // CSV opens directly in Excel and Google Sheets. BOM keeps Tamil/₹ characters correct.
@@ -26,11 +27,13 @@ export async function GET(req) {
       ...salesByPeriod(sales, sp.get('period') || 'day').map(row => [row.key, row.count, row.revenue])], 'podikkaaran-combo-sales');
   }
   if (status && status !== 'All') orders = orders.filter((o) => o.status === status);
+  const payment = sp.get('payment');
+  if (payment) orders = orders.filter(order => matchesOrderPayment(order, payment));
   if (from) orders = orders.filter((o) => saleDate(o.createdAt) >= from);
   if (to) orders = orders.filter((o) => saleDate(o.createdAt) <= to);
   if (sp.get('format') === 'shadowfax') {
     const { shadowfaxWorkbook } = await import('@/lib/shadowfax-export');
-    return new Response(await shadowfaxWorkbook(orders), { headers: {
+    return new Response(await shadowfaxWorkbook(orders, await getProducts()), { headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': 'attachment; filename="podikkaaran-shadowfax-orders-' + saleDate(new Date().toISOString()) + '.xlsx"',
       'Cache-Control': 'private, no-store',

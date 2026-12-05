@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { rupee } from '@/lib/site';
-import { checkoutStatus, paymentStatus } from '@/lib/order-status';
+import { checkoutStatus, matchesOrderPayment, paymentStatus } from '@/lib/order-status';
 import OrderBadge from '@/components/OrderBadge';
 import { configuredCombos, orderLines } from '@/lib/combos';
 import BusinessOverview from '@/components/BusinessOverview';
@@ -53,16 +53,28 @@ export default function AdminApp() {
 
 function Orders({ orders, reload, note }) {
   const [filter, setFilter] = useState('All'), [rng, setRng] = useState({ from: '', to: '' });
-  const list = orders.filter((o) => filter === 'All' || o.status === filter);
+  const [payment, setPayment] = useState('all');
+  const list = orders.filter(order => (filter === 'All' || order.status === filter) && matchesOrderPayment(order, payment));
+  const exportQuery = new URLSearchParams({ format: 'shadowfax', status: filter, payment, ...rng });
   const change = async (id, status) => { const r = await api({ kind: 'order', id, status }); if (r.ok) { note('Status updated'); reload(); } else note((await r.json()).error || 'Could not update order'); };
   return (<div>
-    <div className="mb-3 flex flex-wrap gap-2 text-sm">{['All', ...STATUSES].map((s) => <button key={s} onClick={() => setFilter(s)} className={`rounded-full px-3 py-1 ${filter === s ? 'bg-forest text-cream' : 'bg-cream'}`}>{s}</button>)}</div>
+    <div className="mb-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="Delivery status filter">{['All', ...STATUSES].map((s) => <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)} className={`rounded-full px-3 py-1 ${filter === s ? 'bg-forest text-cream' : 'bg-cream'}`}>{s}</button>)}</div>
     <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-cream p-3 text-sm">
+      <label><span className="label">Payment filter</span>
+        <select className="input" value={payment} onChange={event => setPayment(event.target.value)}>
+          <option value="all">All payment types</option>
+          <option value="cod">Cash on Delivery (COD)</option>
+          <option value="online-paid">Online Paid</option>
+          <option value="payment-awaiting">Payment Awaiting</option>
+        </select>
+      </label>
       <div><label className="label" htmlFor="df">From date</label><input id="df" type="date" className="input" value={rng.from} onChange={(e) => setRng({ ...rng, from: e.target.value })} /></div>
       <div><label className="label" htmlFor="dt2">To date</label><input id="dt2" type="date" className="input" value={rng.to} onChange={(e) => setRng({ ...rng, to: e.target.value })} /></div>
-      <a className="btn-accent" href={`/api/admin/export?format=shadowfax&status=${filter}&from=${rng.from}&to=${rng.to}`}>⬇ Download orders (Shadowfax Excel)</a>
+      {payment === 'payment-awaiting'
+        ? <p className="text-sm">Shadowfax export is available for COD and paid orders.</p>
+        : <a className="btn-accent" href={'/api/admin/export?' + exportQuery}>⬇ Download orders (Shadowfax Excel)</a>}
     </div>
-    {!list.length && <p>No orders yet.</p>}
+    {!list.length && <p>No orders match these filters.</p>}
     <div className="space-y-4">{list.map((o) => (
       <article key={o.id} className="card p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-base">{o.id}</b><div className="text-xs">{new Date(o.createdAt).toLocaleString('en-IN')}</div></div>
