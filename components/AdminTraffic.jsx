@@ -70,7 +70,7 @@ export default function AdminTraffic() {
           </tr></thead>
           <tbody>
             {report.campaigns.map(row => <tr className="border-b border-brown/10" key={JSON.stringify([row.source, row.medium, row.campaign])}>
-              <th scope="row" className="p-2">{row.source}</th><td className="p-2">{row.medium || '—'}</td><td className="p-2">{row.campaign || '—'}</td>
+              <th scope="row" className="p-2">{row.source === 'an' ? 'ad' : row.source}</th><td className="p-2">{row.medium || '—'}</td><td className="p-2">{row.campaign || '—'}</td>
               {[row.visitors, row.placed, row.purchases, row.cod_pending, row.awaiting].map((count, index) => <td className="p-2" key={index}>{format(count)}</td>)}
             </tr>)}
             {report.campaigns.length === 0 && <tr><td className="p-2" colSpan={8}>No traffic or orders for this date range.</td></tr>}

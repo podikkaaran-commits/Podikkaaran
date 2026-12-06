@@ -15,7 +15,7 @@ import JsonLd from '@/components/JsonLd';
 
 import ComboOffers from '@/components/ComboOffers';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 export const metadata = { alternates: { canonical: '/' } };
 
 const REVIEWS = [
@@ -46,8 +46,8 @@ export default async function Home() {
           <div className="relative mx-auto flex h-[260px] w-full max-w-md items-center justify-center sm:h-[420px] sm:items-end" aria-label="PODIKKAARAN Curry Leaf, Moringa and Paruppu podi pouches">
             <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1 rotate-12 select-none text-2xl opacity-60 md:hidden">🌿</span>
             <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-1 -rotate-12 select-none text-2xl opacity-60 md:hidden">🌿</span>
-            {[[curryHero, 'Curry Leaf Podi pouch', '-rotate-6 translate-x-6 z-10', '.1s'], [moringaHero, 'Moringa Podi pouch', 'z-20 scale-110', '.35s'], [paruppuHero, 'Paruppu Podi pouch', 'rotate-6 -translate-x-6 z-10', '.6s']].map(([src, alt, cls, d]) => (
-              <div key={src.src} className={`pouch relative h-[230px] w-[34%] sm:h-[340px] ${cls}`} style={{ '--d': d }}><Image src={src} alt={alt} fill priority unoptimized sizes="180px" className="object-contain mix-blend-multiply drop-shadow-xl" /></div>
+            {[[curryHero, 'Curry Leaf Podi pouch', '-rotate-6 translate-x-6 z-10'], [moringaHero, 'Moringa Podi pouch', 'z-20 scale-110'], [paruppuHero, 'Paruppu Podi pouch', 'rotate-6 -translate-x-6 z-10']].map(([src, alt, cls], index) => (
+              <div key={src.src} className={`relative h-[230px] w-[34%] sm:h-[340px] ${cls}`}><Image src={src} alt={alt} fill priority={index === 1} unoptimized className="object-contain mix-blend-multiply drop-shadow-xl" /></div>
             ))}
           </div>
         </div>

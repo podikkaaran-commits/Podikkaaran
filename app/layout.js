@@ -10,10 +10,6 @@ import CartDrawer from '@/components/CartDrawer';
 import WhatsApp from '@/components/WhatsApp';
 import Analytics, { GoogleTagFallback, MetaPixelFallback } from '@/components/Analytics';
 import StoreTraffic from '@/components/StoreTraffic';
-import JsonLd from '@/components/JsonLd';
-import { orgSchema, localSchema } from '@/lib/schema';
-
-export const dynamic = 'force-dynamic';
 const googleVerification = [...new Set([
   'TADuxlrykb1iMJbXQmbb0EnkpNaPLCNLnkBkL7dz3zA',
   process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim(),
@@ -34,9 +30,6 @@ export default async function RootLayout({ children }) {
   const products = catalogue.filter((p) => p.active).map(({ slug, name, price, originalPrice, weight, stock, images, comboEligibility, comboSlugs }) => ({ slug, name, price, originalPrice, weight, stock, images, comboEligibility, comboSlugs }));
   return (
     <html lang="en-IN">
-      <head>
-        <JsonLd data={orgSchema()} /><JsonLd data={localSchema()} />
-      </head>
       <body>
         <GoogleTagFallback />
         <MetaPixelFallback />
