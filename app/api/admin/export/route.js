@@ -1,6 +1,6 @@
 import { isAdmin } from '@/lib/auth';
 import { getOrders, getProducts } from '@/lib/db';
-import { courierCost, saleDate, salesByPeriod, salesInRange, salesSummary } from '@/lib/combo-sales';
+import { courierCost, matchesOrderDate, saleDate, salesByPeriod, salesInRange, salesSummary } from '@/lib/combo-sales';
 import { orderProfit } from '@/lib/combos';
 import { matchesOrderPayment } from '@/lib/order-status';
 
@@ -29,8 +29,7 @@ export async function GET(req) {
   if (status && status !== 'All') orders = orders.filter((o) => o.status === status);
   const payment = sp.get('payment');
   if (payment) orders = orders.filter(order => matchesOrderPayment(order, payment));
-  if (from) orders = orders.filter((o) => saleDate(o.createdAt) >= from);
-  if (to) orders = orders.filter((o) => saleDate(o.createdAt) <= to);
+  if (from || to) orders = orders.filter(order => matchesOrderDate(order, from, to));
   if (sp.get('format') === 'shadowfax') {
     const { shadowfaxWorkbook } = await import('@/lib/shadowfax-export');
     return new Response(await shadowfaxWorkbook(orders, await getProducts()), { headers: {

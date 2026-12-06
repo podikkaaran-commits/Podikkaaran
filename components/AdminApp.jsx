@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { rupee } from '@/lib/site';
 import { checkoutStatus, matchesOrderPayment, paymentStatus } from '@/lib/order-status';
+import { matchesOrderDate } from '@/lib/combo-sales';
 import OrderBadge from '@/components/OrderBadge';
 import { configuredCombos, orderLines } from '@/lib/combos';
 import BusinessOverview from '@/components/BusinessOverview';
@@ -56,7 +57,11 @@ export default function AdminApp() {
 function Orders({ orders, reload, note }) {
   const [filter, setFilter] = useState('All'), [rng, setRng] = useState({ from: '', to: '' });
   const [payment, setPayment] = useState('all');
-  const list = orders.filter(order => (filter === 'All' || order.status === filter) && matchesOrderPayment(order, payment));
+  const list = orders.filter(order =>
+    (filter === 'All' || order.status === filter) &&
+    matchesOrderPayment(order, payment) &&
+    matchesOrderDate(order, rng.from, rng.to)
+  );
   const exportQuery = new URLSearchParams({ format: 'shadowfax', status: filter, payment, ...rng });
   const change = async (id, status) => { const r = await api({ kind: 'order', id, status }); if (r.ok) { note('Status updated'); reload(); } else note((await r.json()).error || 'Could not update order'); };
   return (<div>
@@ -79,7 +84,7 @@ function Orders({ orders, reload, note }) {
     {!list.length && <p>No orders match these filters.</p>}
     <div className="space-y-4">{list.map((o) => (
       <article key={o.id} className="card p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-base">{o.id}</b><div className="text-xs">{new Date(o.createdAt).toLocaleString('en-IN')}</div></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-base">{o.id}</b><div className="text-xs">{new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div></div>
           <div className="flex flex-wrap items-center gap-2">
             <OrderBadge status={checkoutStatus(o)} />
             <span className="text-xs font-semibold">{o.payment.method === 'cod' ? 'COD' : 'Online'}</span>
