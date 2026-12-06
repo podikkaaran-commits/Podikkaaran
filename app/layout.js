@@ -8,7 +8,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import WhatsApp from '@/components/WhatsApp';
-import Analytics, { GoogleTagFallback } from '@/components/Analytics';
+import Analytics, { GoogleTagFallback, MetaPixelFallback } from '@/components/Analytics';
 import StoreTraffic from '@/components/StoreTraffic';
 import JsonLd from '@/components/JsonLd';
 import { orgSchema, localSchema } from '@/lib/schema';
@@ -39,6 +39,7 @@ export default async function RootLayout({ children }) {
       </head>
       <body>
         <GoogleTagFallback />
+        <MetaPixelFallback />
         <CartProvider products={products} settings={settings}>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
           {rawSettings.shipping.freeEnabled && <div className="bg-forest px-4 py-2 text-center text-sm font-semibold text-cream">
