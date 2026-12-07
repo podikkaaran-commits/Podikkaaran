@@ -5,10 +5,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import { QtyStepper } from '@/components/CartLines';
+import DeliveryEstimate from '@/components/DeliveryEstimate';
 import { track, itemOf } from '@/lib/analytics';
 
 export default function ProductBuy({ p }) {
-  const { add, ready, settings } = useCart(); const router = useRouter();
+  const { add, ready } = useCart(); const router = useRouter();
   const [qty, setQty] = useState(1), [img, setImg] = useState(0);
   const out = p.stock <= 0;
   useEffect(() => { track('view_item', { value: p.price, items: [itemOf(p)] }); }, [p]);
@@ -35,11 +36,7 @@ export default function ProductBuy({ p }) {
           <button className="btn-primary" disabled={out || !ready} onClick={() => add(p.slug, qty)}>Add to Cart</button>
           <button className="btn-accent" disabled={out || !ready} onClick={() => { if (add(p.slug, qty, { silent: true })) router.push('/cart'); }}>Buy Now</button>
         </div>
-        <ul className="mt-5 space-y-1 rounded-xl bg-cream p-4 text-sm">
-          <li>🚚 <b>Delivery Available Across India</b> · {settings.deliveryTime}</li>
-          <li>Delivery is calculated once per order using your pincode.</li>
-          {settings.codEnabled && <li>💵 Cash on Delivery available</li>}
-        </ul>
+        {!out && <DeliveryEstimate subtotal={p.price * qty} className="mt-5" />}
 
         <div className="mt-6 space-y-3 text-sm">
           <section><h2 className="text-lg">Ingredients</h2><p>{p.ingredients}</p></section>
