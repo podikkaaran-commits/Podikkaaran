@@ -7,7 +7,6 @@ import { useCart } from '@/components/CartProvider';
 import { PIN_RE } from '@/lib/delivery';
 import { STATES, rupee } from '@/lib/site';
 import { track, itemOf } from '@/lib/analytics';
-import ShippingProgress from '@/components/ShippingProgress';
 import OrderPricing from '@/components/OrderPricing';
 import CouponField from '@/components/CouponField';
 import { getBrowserCampaign } from '@/lib/traffic';
@@ -113,7 +112,6 @@ export default function Checkout() {
                 <select id="f-state" className="input" value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
                 {errs.state && <p className="err">{errs.state}</p>}</div>
             </div>
-            {delivery && <p className="mt-4 rounded-lg bg-forest/10 p-3 text-sm" role="status">🚚 {delivery.charge === 0 ? 'Free delivery' : 'Delivery ' + rupee(delivery.charge)} · {deliveryResult.rule.deliveryTime}</p>}
             {deliveryResult?.rule?.available === false && <p className="err mt-3" role="alert">Delivery is unavailable for this pincode.</p>}
             {deliveryResult?.error && <p className="err mt-3" role="alert">{deliveryResult.error} <button type="button" className="underline" onClick={retryDelivery}>Retry</button></p>}
           </section>
@@ -126,23 +124,28 @@ export default function Checkout() {
         </div>
         <aside className="card h-fit space-y-3 p-5 lg:sticky lg:top-24">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">Order summary</h2><Link href="/cart" className="text-sm font-semibold underline">Edit cart</Link></div>
-          <ul className="divide-y divide-brown/10 text-sm">{lines.map((l) => <li key={l.id} className="flex justify-between gap-3 py-2"><span>{l.name} ({l.weight})<br /><b>Qty {l.qty}</b><br />{l.contents && <span className="block text-xs">{l.contents.map(i => i.name + ' ×' + i.qty).join(' · ')}</span>}{l.originalPrice > l.price ? (
-            <span className="inline-flex flex-wrap items-baseline gap-2">
-              <del className="text-xs"><span className="sr-only">Original price </span>{rupee(l.originalPrice)}</del>
-              <strong className="text-forest">Offer price {rupee(l.price)} each</strong>
-            </span>
-          ) : <span className="text-xs">{rupee(l.price)} each</span>}{l.unavailable && <span className="err block">Unavailable – update cart</span>}</span><b>{rupee(l.price * l.qty)}</b></li>)}</ul>
-          <ShippingProgress />
-          <CouponField />
-          <OrderPricing />
-          <p className="text-xs">Delivery is charged once per order.</p>
+          <ul className="divide-y divide-brown/10 text-sm">{lines.map((line) => <li key={line.id} className="flex justify-between gap-3 py-2">
+            <div>
+              <p>{line.name} ({line.weight})</p>
+              <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
+                {line.originalPrice > line.price && <del><span className="sr-only">Original price per item </span>{rupee(line.originalPrice)}</del>}
+                <span className="font-semibold text-forest">{line.qty} × {rupee(line.price)}</span>
+              </p>
+              {line.contents && <p className="text-xs">{line.contents.map(i => i.name + ' ×' + i.qty).join(' · ')}</p>}
+              {line.unavailable && <p className="err">Unavailable – update cart</p>}
+            </div>
+            <b>{rupee(line.price * line.qty)}</b>
+          </li>)}</ul>
+          <CouponField collapsible />
+          <OrderPricing compact totalLabel={pay === 'cod' ? 'Total to pay on delivery' : 'Total to pay'} />
+          {delivery && <p className="text-xs" role="status">Estimated delivery · {deliveryResult.rule.deliveryTime}</p>}
           {!pay && <p className="err" role="status">Checkout is unavailable because no payment method is enabled.</p>}
           {awaitingOrder && <p className="rounded-lg bg-turmeric/20 p-3 text-sm" role="status">
             <strong>Awaiting payment.</strong> Your cart is still here. <Link href={awaitingOrder} className="underline">View payment status</Link>
           </p>}
           {msg && <p className="err text-sm" role="alert">{msg}</p>}
           {blocked && <p className="err">Some items are unavailable. <Link href="/cart" className="underline">Go to cart</Link></p>}
-          <button className="btn-primary w-full py-3 text-base" disabled={busy || blocked || !pay || !delivery}>{busy ? 'Placing order…' : !pay ? 'Checkout unavailable' : pay === 'cod' ? 'Place order · Cash on delivery' : delivery ? `Pay ${rupee(total)}` : 'Continue to payment'}</button>
+          <button className="btn-primary w-full py-3 text-base" disabled={busy || blocked || !pay || !delivery}>{busy ? 'Placing order…' : !pay ? 'Checkout unavailable' : pay === 'cod' ? 'Place order · COD' : delivery ? `Pay ${rupee(total)}` : 'Continue to payment'}</button>
         </aside>
       </form>
     </div>
