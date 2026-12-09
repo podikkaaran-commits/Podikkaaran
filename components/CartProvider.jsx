@@ -10,7 +10,8 @@ const Ctx = createContext(null);
 export const useCart = () => useContext(Ctx);
 
 export default function CartProvider({ products, settings, children }) {
-  const checkout = usePathname() === '/checkout';
+  const pathname = usePathname();
+  const checkout = pathname === '/checkout';
   const [items, setItems] = useState([]);
   const [combos, setCombos] = useState([]);
   const [ready, setReady] = useState(false);
@@ -20,6 +21,7 @@ export default function CartProvider({ products, settings, children }) {
   const [pinResult, setPinResult] = useState(null);
   const [pinRetry, setPinRetry] = useState(0);
   const [coupon, setCoupon] = useState(null);
+  const needsDelivery = open || checkout || pathname === '/cart' || pathname?.startsWith('/products/') || pathname?.startsWith('/combos/');
 
   useEffect(() => {
     try { setItems(JSON.parse(localStorage.getItem('pk_cart') || '[]')); setPinState(localStorage.getItem('pk_pin') || ''); } catch {}
@@ -31,7 +33,7 @@ export default function CartProvider({ products, settings, children }) {
   const setPin = (p) => { setPinState(p); try { localStorage.setItem('pk_pin', p); } catch {} };
 
   useEffect(() => {
-    if (!PIN_RE.test(pin)) return;
+    if (!needsDelivery || !PIN_RE.test(pin)) return;
     const controller = new AbortController();
     (async () => {
       try {
@@ -44,7 +46,7 @@ export default function CartProvider({ products, settings, children }) {
       }
     })();
     return () => controller.abort();
-  }, [pin, pinRetry, checkout]);
+  }, [pin, pinRetry, checkout, needsDelivery]);
 
   const pmap = useMemo(() => Object.fromEntries(products.map((p) => [p.slug, p])), [products]);
   const lines = useMemo(() => {

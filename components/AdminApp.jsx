@@ -1,37 +1,77 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { rupee } from '@/lib/site';
 import { checkoutStatus, matchesOrderPayment, paymentStatus } from '@/lib/order-status';
 import { matchesOrderDate } from '@/lib/combo-sales';
 import OrderBadge from '@/components/OrderBadge';
 import { configuredCombos, orderLines } from '@/lib/combos';
-import BusinessOverview from '@/components/BusinessOverview';
 import AdminCombos, { ProductEligibility } from '@/components/AdminCombos';
 import { BusinessCosts, ComboAnalytics, Fulfilment } from '@/components/AdminBusiness';
 import AdminShipping from '@/components/AdminShipping';
-import AdminTraffic from '@/components/AdminTraffic';
+
+const BusinessOverview = dynamic(() => import('@/components/BusinessOverview'), { loading: () => <p role="status">Loading business overview…</p> });
+const AdminTraffic = dynamic(() => import('@/components/AdminTraffic'), { loading: () => <p role="status">Loading traffic report…</p> });
 
 const STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const TABS = { Orders: 'orders', 'Business Overview': 'business', 'Traffic & Purchases': 'session', Products: 'catalogue',
+  'Combo Offers': 'catalogue', 'Combo Analytics': 'orders', Settings: 'settings' };
+const ORDERS_PER_PAGE = 20;
 const api = (body) => fetch('/api/admin/data', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export default function AdminApp() {
-  const [data, setData] = useState(null), [auth, setAuth] = useState(null), [pw, setPw] = useState(''), [err, setErr] = useState(''), [tab, setTab] = useState('orders'), [flash, setFlash] = useState('');
-  const load = useCallback(async () => {
-    const r = await fetch('/api/admin/data');
-    if (r.status === 401) { setAuth(false); return; }
-    setData(await r.json()); setAuth(true);
+  const [views, setViews] = useState({}), [auth, setAuth] = useState(null), [pw, setPw] = useState(''), [err, setErr] = useState(''), [tab, setTab] = useState('Orders'), [flash, setFlash] = useState('');
+  const [loadError, setLoadError] = useState({});
+  const requests = useRef({});
+  const view = TABS[tab], data = views[view];
+  const signedOut = auth === false;
+  const section = auth === null ? 'session' : view === 'session' ? null : view;
+  const load = useCallback(async (section, signal) => {
+    const request = Symbol(section);
+    requests.current[section] = request;
+    const current = () => !signal?.aborted && requests.current[section] === request;
+    setLoadError(previous => ({ ...previous, [section]: '' }));
+    try {
+      const response = await fetch('/api/admin/data?view=' + section, { signal, cache: 'no-store' });
+      if (!current()) return;
+      if (response.status === 401) { requests.current = {}; setViews({}); setAuth(false); return; }
+      if (!response.ok) throw new Error('Could not load this section. Please try again.');
+      const result = await response.json();
+      if (current()) { setViews(previous => ({ ...previous, [section]: result })); setAuth(true); }
+    } catch {
+      if (current()) setLoadError(previous => ({ ...previous, [section]: 'Could not load this section. Please try again.' }));
+    }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (signedOut || !section) return;
+    const controller = new AbortController();
+    load(section, controller.signal);
+    return () => controller.abort();
+  }, [section, signedOut, load]);
+  const reload = () => {
+    setViews(previous => ({ ...previous, business: undefined }));
+    return load(view);
+  };
   const note = (m) => { setFlash(m); setTimeout(() => setFlash(''), 2500); };
 
   async function login(e) {
     e.preventDefault(); setErr('');
     const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) { setPw(''); load(); } else setErr((await r.json()).error);
+    if (r.ok) { setPw(''); setAuth(true); } else setErr((await r.json()).error);
   }
-  async function logout() { await fetch('/api/admin/login', { method: 'DELETE' }); setAuth(false); setData(null); }
+  async function logout() {
+    const response = await fetch('/api/admin/login', { method: 'DELETE' });
+    if (!response.ok) { note('Could not log out. Please try again.'); return; }
+    requests.current = {};
+    setViews({});
+    setAuth(false);
+  }
 
-  if (auth === null) return <p className="wrap py-10">Loading…</p>;
+  const loading = loadError[section]
+    ? <div role="alert" className="space-y-2"><p>{loadError[section]}</p><button type="button" className="btn-outline" onClick={() => load(section)}>Retry</button></div>
+    : <p role="status">{auth === null ? 'Checking admin session…' : `Loading ${tab.toLowerCase()}…`}</p>;
+
+  if (auth === null) return <div className="wrap py-10">{loading}</div>;
   if (!auth) return (
     <form onSubmit={login} className="wrap max-w-sm space-y-3 py-16"><h1 className="text-3xl">Admin login</h1>
       <label className="label" htmlFor="pw">Password</label><input id="pw" type="password" className="input" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
@@ -39,17 +79,19 @@ export default function AdminApp() {
   );
   return (
     <div className="wrap py-8">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Admin dashboard</h1><div className="flex flex-wrap gap-2">
-        {['orders', 'Business Overview', 'Traffic & Purchases', 'products', 'Combo Offers', 'Combo Analytics', 'settings'].map((t) => <button key={t} onClick={() => setTab(t)} className={tab === t ? 'btn-primary' : 'btn-outline'}>{t[0].toUpperCase() + t.slice(1)}</button>)}
-        <button onClick={logout} className="btn-outline">Log out</button></div></div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Admin dashboard</h1><button onClick={logout} className="btn-outline">Log out</button></div>
+      <nav aria-label="Admin sections" className="mb-5 flex gap-2 overflow-x-auto p-1 md:flex-wrap">
+        {Object.keys(TABS).map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={(tab === t ? 'btn-primary' : 'btn-outline') + ' shrink-0 whitespace-nowrap'}>{t}</button>)}
+      </nav>
       {flash && <p className="fixed right-4 top-20 z-50 rounded-lg bg-forest px-4 py-2 text-cream shadow-lg" role="status">{flash}</p>}
-      {tab === 'orders' && <Orders orders={data.orders} reload={load} note={note} />}
-      {tab === 'Business Overview' && <BusinessOverview orders={data.orders} />}
+      {view !== 'session' && (!data || loadError[view]) && loading}
+      {tab === 'Orders' && data && <Orders orders={data.orders} reload={reload} note={note} />}
+      {tab === 'Business Overview' && data && <BusinessOverview days={data.days} />}
       {tab === 'Traffic & Purchases' && <AdminTraffic />}
-      {tab === 'products' && <Products products={data.products} settings={data.settings} reload={load} note={note} />}
-      {tab === 'Combo Offers' && <AdminCombos settings={data.settings} products={data.products} api={api} reload={load} note={note} />}
-      {tab === 'Combo Analytics' && <ComboAnalytics orders={data.orders} />}
-      {tab === 'settings' && <div className="space-y-4"><AdminShipping settings={data.settings} api={api} reload={load} note={note} /><Settings settings={data.settings} reload={load} note={note} /><BusinessCosts business={data.settings.business} api={api} reload={load} note={note} /></div>}
+      {tab === 'Products' && data && <Products products={data.products} settings={data.settings} reload={reload} note={note} />}
+      {tab === 'Combo Offers' && data && <AdminCombos settings={data.settings} products={data.products} api={api} reload={reload} note={note} />}
+      {tab === 'Combo Analytics' && data && <ComboAnalytics orders={data.orders} />}
+      {tab === 'Settings' && data && <div className="space-y-4"><AdminShipping settings={data.settings} api={api} reload={reload} note={note} /><Settings settings={data.settings} reload={reload} note={note} /><BusinessCosts business={data.settings.business} api={api} reload={reload} note={note} /></div>}
     </div>
   );
 }
@@ -57,32 +99,42 @@ export default function AdminApp() {
 function Orders({ orders, reload, note }) {
   const [filter, setFilter] = useState('All'), [rng, setRng] = useState({ from: '', to: '' });
   const [payment, setPayment] = useState('all');
-  const list = orders.filter(order =>
+  const [page, setPage] = useState(1);
+  const list = useMemo(() => orders.filter(order =>
     (filter === 'All' || order.status === filter) &&
     matchesOrderPayment(order, payment) &&
     matchesOrderDate(order, rng.from, rng.to)
-  );
+  ), [orders, filter, payment, rng]);
+  const pageCount = Math.ceil(list.length / ORDERS_PER_PAGE);
+  const currentPage = Math.min(page, pageCount || 1);
+  const pageStart = (currentPage - 1) * ORDERS_PER_PAGE;
+  const visibleOrders = list.slice(pageStart, pageStart + ORDERS_PER_PAGE);
   const exportQuery = new URLSearchParams({ format: 'shadowfax', status: filter, payment, ...rng });
   const change = async (id, status) => { const r = await api({ kind: 'order', id, status }); if (r.ok) { note('Status updated'); reload(); } else note((await r.json()).error || 'Could not update order'); };
   return (<div>
-    <div className="mb-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="Delivery status filter">{['All', ...STATUSES].map((s) => <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)} className={`rounded-full px-3 py-1 ${filter === s ? 'bg-forest text-cream' : 'bg-cream'}`}>{s}</button>)}</div>
+    <div className="mb-3 flex flex-wrap gap-2 text-sm" role="group" aria-label="Delivery status filter">{['All', ...STATUSES].map((s) => <button key={s} aria-pressed={filter === s} onClick={() => { setFilter(s); setPage(1); }} className={`rounded-full px-3 py-1 ${filter === s ? 'bg-forest text-cream' : 'bg-cream'}`}>{s}</button>)}</div>
     <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-cream p-3 text-sm">
       <label><span className="label">Payment filter</span>
-        <select className="input" value={payment} onChange={event => setPayment(event.target.value)}>
+        <select className="input" value={payment} onChange={event => { setPayment(event.target.value); setPage(1); }}>
           <option value="all">All payment types</option>
           <option value="cod">Cash on Delivery (COD)</option>
           <option value="online-paid">Online Paid</option>
           <option value="payment-awaiting">Payment Awaiting</option>
         </select>
       </label>
-      <div><label className="label" htmlFor="df">From date</label><input id="df" type="date" className="input" value={rng.from} onChange={(e) => setRng({ ...rng, from: e.target.value })} /></div>
-      <div><label className="label" htmlFor="dt2">To date</label><input id="dt2" type="date" className="input" value={rng.to} onChange={(e) => setRng({ ...rng, to: e.target.value })} /></div>
+      <div><label className="label" htmlFor="df">From date</label><input id="df" type="date" className="input" value={rng.from} onChange={e => { setRng({ ...rng, from: e.target.value }); setPage(1); }} /></div>
+      <div><label className="label" htmlFor="dt2">To date</label><input id="dt2" type="date" className="input" value={rng.to} onChange={e => { setRng({ ...rng, to: e.target.value }); setPage(1); }} /></div>
       {payment === 'payment-awaiting'
         ? <p className="text-sm">Shadowfax export is available for COD and paid orders.</p>
         : <a className="btn-accent" href={'/api/admin/export?' + exportQuery}>⬇ Download orders (Shadowfax Excel)</a>}
     </div>
     {!list.length && <p>No orders match these filters.</p>}
-    <div className="space-y-4">{list.map((o) => (
+    {pageCount > 1 && <nav aria-label="Order pages" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <span role="status">Orders {pageStart + 1}–{pageStart + visibleOrders.length} of {list.length}</span>
+      <button className="btn-outline" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+      <button className="btn-outline" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+    </nav>}
+    <div className="space-y-4">{visibleOrders.map((o) => (
       <article key={o.id} className="card p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-base">{o.id}</b><div className="text-xs">{new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div></div>
           <div className="flex flex-wrap items-center gap-2">

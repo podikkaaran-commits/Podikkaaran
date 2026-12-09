@@ -6,6 +6,7 @@ import { configuredCombos, grams } from '@/lib/combos';
 import { businessSettings, eligibility, fulfilment, imagePath, optionalCost, validateCombo } from '@/lib/combo-admin';
 import { shadowfaxGet, shadowfaxMode } from '@/lib/shadowfax';
 import { validateShippingSettings } from '@/lib/shipping-admin';
+import { businessOverview } from '@/lib/business-overview';
 
 export const dynamic = 'force-dynamic';
 const STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
@@ -14,8 +15,20 @@ const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round
 function validPrices(price, original) {
   return Number.isSafeInteger(price) && price > 0 && Number.isSafeInteger(original) && (original === 0 || original >= price);
 }
-export async function GET() {
+export async function GET(req) {
   if (!isAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const view = new URL(req.url).searchParams.get('view');
+  if (view === 'session') return NextResponse.json({ ok: true });
+  if (view === 'orders') return NextResponse.json({ orders: await getOrders() });
+  if (view === 'business') {
+    const { rows } = businessOverview(await getOrders(), { period: 'day' });
+    return NextResponse.json({ days: rows });
+  }
+  if (view === 'settings') return NextResponse.json({ settings: await getSettings() });
+  if (view === 'catalogue') {
+    const [products, settings] = await Promise.all([getProducts(), getSettings()]);
+    return NextResponse.json({ products, settings });
+  }
   const [orders, products, settings] = await Promise.all([getOrders(), getProducts(), getSettings()]);
   return NextResponse.json({ orders, products, settings });
 }
