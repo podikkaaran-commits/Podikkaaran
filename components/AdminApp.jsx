@@ -192,11 +192,23 @@ function Products({ products, settings, reload, note }) {
               </label>
             ))}
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={p.active} onChange={e => up(p.slug, 'active', e.target.checked)} aria-label={p.name + ' active'} /> Active
+              <input type="checkbox" checked={p.active} onChange={e => up(p.slug, 'active', e.target.checked)} aria-label={p.name + ' active'} /> {p.active ? 'Active' : 'Inactive'}
             </label>
             <label><span className="label">Manufacturing cost per pack (₹)</span><input className="input" type="number" min="0" step="0.01"
               aria-label={p.name + ' manufacturing cost'} value={p.manufacturingCost ?? ''} onChange={e => up(p.slug, 'manufacturingCost', e.target.value)} /></label>
             <div className="col-span-2 md:col-span-4"><ProductEligibility product={p} combos={combos} update={(key, value) => up(p.slug, key, value)} /></div>
+            <details className="col-span-2 rounded-lg bg-cream p-3 text-sm md:col-span-4">
+              <summary className="cursor-pointer font-semibold text-forest">Product details and images</summary>
+              <div className="mt-3 space-y-2">
+                {p.description && <p>{p.description}</p>}
+                {p.ingredients && <p><b>Ingredients</b> · {p.ingredients}</p>}
+                {p.usage?.length > 0 && <ul className="list-disc pl-5">{p.usage.map(step => <li key={step}>{step}</li>)}</ul>}
+                {p.storage && <p><b>Storage</b> · {p.storage}</p>}
+                <div className="flex flex-wrap gap-2">{p.images.map((src, index) => <a key={src} href={src} target="_blank" rel="noreferrer">
+                  <img src={src} alt={`${p.name} – image ${index + 1}`} width="96" height="112" loading="lazy" className="h-28 w-24 rounded-lg bg-white object-contain" />
+                </a>)}</div>
+              </div>
+            </details>
           </div>
         ))}
       </div>

@@ -13,7 +13,7 @@ const SEO = {
   'paruppu-podi': ['Paruppu Podi Online – Traditional Homemade, 100g', 'Buy traditional homemade Paruppu (dal) Podi online. Podi delivery in Chennai and across India. COD available.'],
 };
 export async function generateMetadata({ params }) {
-  const p = await getProduct(params.slug); if (!p) return {};
+  const p = await getProduct(params.slug); if (!p?.active) return {};
   const [title, description] = SEO[p.slug] || [`${p.name} Online`, p.short];
   return { title, description, alternates: { canonical: `/products/${p.slug}` }, openGraph: { title, description, images: [p.images[0]], type: 'website' } };
 }
