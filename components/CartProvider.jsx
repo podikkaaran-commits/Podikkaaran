@@ -15,13 +15,13 @@ export default function CartProvider({ products, settings, children }) {
   const [items, setItems] = useState([]);
   const [combos, setCombos] = useState([]);
   const [ready, setReady] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [cartNotice, setCartNotice] = useState('');
   const [bump, setBump] = useState(0);
   const [pin, setPinState] = useState('');
   const [pinResult, setPinResult] = useState(null);
   const [pinRetry, setPinRetry] = useState(0);
   const [coupon, setCoupon] = useState(null);
-  const needsDelivery = open || checkout || pathname === '/cart' || pathname?.startsWith('/products/') || pathname?.startsWith('/combos/');
+  const needsDelivery = checkout || pathname === '/cart' || pathname?.startsWith('/products/') || pathname?.startsWith('/combos/');
 
   useEffect(() => {
     try { setItems(JSON.parse(localStorage.getItem('pk_cart') || '[]')); setPinState(localStorage.getItem('pk_pin') || ''); } catch {}
@@ -79,17 +79,26 @@ export default function CartProvider({ products, settings, children }) {
   const delivery = deliveryTotals(deliveryResult?.rule, pricing.subtotal);
   const blocked = lines.some((l) => l.unavailable);
 
-  const add = useCallback((slug, qty = 1, { silent } = {}) => {
-    const p = pmap[slug]; if (!p || p.stock <= 0) return false;
+  const add = useCallback((slug, qty = 1) => {
+    const p = pmap[slug];
+    if (!p || p.stock <= 0) return false;
+    const inCart = items.find(item => item.slug === slug)?.qty || 0;
+    const added = Math.min(qty, Math.min(p.stock, 50) - inCart);
+    if (added <= 0) {
+      setCartNotice(`You already have the maximum quantity of ${p.name} in your cart.`);
+      setBump(value => value + 1);
+      return false;
+    }
     setItems((cur) => {
       const ex = cur.find((i) => i.slug === slug);
       const q = Math.min((ex?.qty || 0) + qty, p.stock, 50);
       return ex ? cur.map((i) => (i.slug === slug ? { ...i, qty: q } : i)) : [...cur, { slug, qty: q }];
     });
-    track('add_to_cart', { value: p.price * qty, items: [itemOf(p, qty)] });
-    setBump((b) => b + 1); if (!silent) setOpen(true);
+    track('add_to_cart', { value: p.price * added, items: [itemOf(p, added)] });
+    setCartNotice(`${p.name} added to cart.`);
+    setBump(b => b + 1);
     return true;
-  }, [pmap]);
+  }, [items, pmap]);
   const remove = (slug) => {
     if (combos.some(c => c.id === slug)) return setCombos(cur => cur.filter(c => c.id !== slug));
     const p = pmap[slug], l = items.find((i) => i.slug === slug);
@@ -106,7 +115,7 @@ export default function CartProvider({ products, settings, children }) {
     if (q < 1) return remove(slug);
     setItems((c) => c.map((i) => (i.slug === slug ? { ...i, qty: Math.min(q, Math.max(p.stock, 1), 50) } : i)));
   };
-  const addCombo = (offer, quote, editId, silent) => {
+  const addCombo = (offer, quote, editId) => {
     const selection = Object.fromEntries(quote.items.map(i => [i.slug, i.qty]));
     const entry = { id: crypto.randomUUID(), slug: offer.slug, name: offer.name, selection, qty: 1 };
     setCombos(cur => {
@@ -114,14 +123,14 @@ export default function CartProvider({ products, settings, children }) {
       return existing ? cur.map(c => c.id === editId ? { ...entry, id: editId, qty: c.qty } : c) : [...cur, entry];
     });
     track('add_to_cart', { value: quote.price, items: [itemOf(offer, 1)] });
+    setCartNotice(editId ? `${offer.name} updated in your cart.` : `${offer.name} added to cart.`);
     setBump(b => b + 1);
-    if (!silent) setOpen(true);
   };
   const clear = () => { setItems([]); setCombos([]); setCoupon(null); };
 
   return (
     <Ctx.Provider value={{ products, settings, lines, items, combos, count, ...pricing, coupon, setCoupon, delivery, deliveryResult,
-      retryDelivery: () => setPinRetry(value => value + 1), blocked, add, addCombo, remove, setQty, clear, open, setOpen, bump, pin, setPin, ready }}>
+      retryDelivery: () => setPinRetry(value => value + 1), blocked, add, addCombo, remove, setQty, clear, cartNotice, setCartNotice, bump, pin, setPin, ready }}>
       {children}
     </Ctx.Provider>
   );

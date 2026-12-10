@@ -2,14 +2,13 @@
 import ProductPrice from '@/components/ProductPrice';
 import Image from '@/components/StoreImage';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import { QtyStepper } from '@/components/CartLines';
 import DeliveryEstimate from '@/components/DeliveryEstimate';
 import { track, itemOf } from '@/lib/analytics';
 
 export default function ProductBuy({ p }) {
-  const { add, ready } = useCart(); const router = useRouter();
+  const { add, ready } = useCart();
   const [qty, setQty] = useState(1), [img, setImg] = useState(0);
   const out = p.stock <= 0;
   useEffect(() => { track('view_item', { value: p.price, items: [itemOf(p)] }); }, [p]);
@@ -34,7 +33,6 @@ export default function ProductBuy({ p }) {
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <QtyStepper qty={qty} max={Math.max(1, Math.min(p.stock, 50))} onChange={(q) => setQty(Math.max(1, q))} />
           <button className="btn-primary" disabled={out || !ready} onClick={() => add(p.slug, qty)}>Add to Cart</button>
-          <button className="btn-accent" disabled={out || !ready} onClick={() => { if (add(p.slug, qty, { silent: true })) router.push('/cart'); }}>Buy Now</button>
         </div>
         {!out && <DeliveryEstimate subtotal={p.price * qty} className="mt-5" />}
 

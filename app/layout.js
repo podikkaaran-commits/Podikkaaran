@@ -6,7 +6,7 @@ import { publicSettings } from '@/lib/db';
 import CartProvider from '@/components/CartProvider';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import CartDrawer from '@/components/CartDrawer';
+import CartFeedback from '@/components/CartFeedback';
 import WhatsApp from '@/components/WhatsApp';
 import Analytics, { GoogleTagFallback, MetaPixelFallback } from '@/components/Analytics';
 import StoreTraffic from '@/components/StoreTraffic';
@@ -41,7 +41,7 @@ export default async function RootLayout({ children }) {
           <Header />
           <main id="main" className="page-in">{children}</main>
           <Footer whatsapp={settings.whatsappNumber} />
-          <CartDrawer /><WhatsApp />
+          <CartFeedback /><WhatsApp />
         </CartProvider>
         <Analytics />
         <StoreTraffic />

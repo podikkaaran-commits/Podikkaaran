@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Image from '@/components/StoreImage';
 import { useCart } from '@/components/CartProvider';
 import { QtyStepper } from '@/components/CartLines';
@@ -15,12 +15,11 @@ export default function ComboBuilder({ combo }) {
   const id = params.get('edit');
   const entry = cart.combos.find(c => c.id === id && c.slug === combo.slug);
   if (!cart.ready) return <p role="status">Loading combo…</p>;
-  return <Selection key={entry?.id || 'new'} combo={combo} entry={entry} buyFirst={params.get('intent') === 'buy'} />;
+  return <Selection key={entry?.id || 'new'} combo={combo} entry={entry} />;
 }
 
-function Selection({ combo, entry, buyFirst }) {
+function Selection({ combo, entry }) {
   const { products, addCombo } = useCart();
-  const router = useRouter();
   const fixed = combo.type === 'fixed';
   const [selected, setSelected] = useState(entry?.selection || {});
   const selection = fixed ? combo.products : selected;
@@ -35,11 +34,6 @@ function Selection({ combo, entry, buyFirst }) {
       if (qty < 1) delete next[slug];
       return next;
     });
-  }
-  function save(buy) {
-    if (!quote) return;
-    addCombo(combo, quote, entry?.id, buy || !!entry);
-    if (buy || entry) router.push('/cart');
   }
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
@@ -62,8 +56,7 @@ function Selection({ combo, entry, buyFirst }) {
         <p>Individual value <b>{rupee(original)}</b></p>
         {quote && <p>Offer price <b>{rupee(quote.price)}</b> · Save {rupee(quote.savings)}</p>}
         {!quote && count === combo.packs && <p className="err">This selection is unavailable or does not qualify for a discount.</p>}
-        <button className={(buyFirst && !entry ? 'btn-outline' : 'btn-primary') + ' w-full'} disabled={!quote} onClick={() => save(false)}>{entry ? 'Save changes' : 'Add to Cart'}</button>
-        {!entry && <button className={(buyFirst ? 'btn-primary' : 'btn-outline') + ' w-full'} disabled={!quote} onClick={() => save(true)}>Buy Now</button>}
+        <button className="btn-primary w-full" disabled={!quote} onClick={() => addCombo(combo, quote, entry?.id)}>{entry ? 'Save changes' : 'Add to Cart'}</button>
         {quote && <DeliveryEstimate subtotal={quote.price} />}
       </aside>
     </div>

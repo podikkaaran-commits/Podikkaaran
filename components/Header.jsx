@@ -9,7 +9,7 @@ const NAV = [['/', 'Home'], ['/shop', 'Shop'], ['/all-products', 'All Products']
 const Ico = ({ d }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 export default function Header() {
-  const { count, setOpen, bump } = useCart();
+  const { count, bump } = useCart();
   const [menu, setMenu] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState('');
   const router = useRouter();
   const go = (e) => { e.preventDefault(); setSearch(false); router.push(`/shop?q=${encodeURIComponent(q.trim())}`); };
@@ -25,10 +25,10 @@ export default function Header() {
         </nav>
         <div className="flex items-center gap-1 text-forest">
           <button aria-label="Search" onClick={() => setSearch((s) => !s)} className="rounded-full p-2 hover:bg-cream"><Ico d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3" /></button>
-          <button aria-label={`Open cart, ${count} items`} onClick={() => setOpen(true)} className="relative rounded-full p-2 hover:bg-cream">
+          <Link href="/cart" aria-label={`View cart, ${count} items`} className="relative rounded-full p-2 hover:bg-cream">
             <Ico d="M6 6h15l-1.5 9h-12zM6 6L5 3H2M9 20a1 1 0 100-2 1 1 0 000 2zM18 20a1 1 0 100-2 1 1 0 000 2z" />
             {count > 0 && <span key={bump} className="bump absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-turmeric px-1 text-[11px] font-bold text-brown">{count}</span>}
-          </button>
+          </Link>
           <button aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-full p-2 hover:bg-cream md:hidden"><Ico d={menu ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} /></button>
         </div>
       </div>

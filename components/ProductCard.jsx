@@ -3,14 +3,12 @@ import ProductPrice from '@/components/ProductPrice';
 import Link from 'next/link';
 import Image from '@/components/StoreImage';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 
 export default function ProductCard({ p, delay = 0 }) {
-  const { add, ready } = useCart(); const router = useRouter();
+  const { add, ready } = useCart();
   const [quick, setQuick] = useState(false);
   const out = p.stock <= 0;
-  const buyNow = () => { if (add(p.slug, 1, { silent: true })) router.push('/cart'); };
   return (
     <article className="card lift group flex flex-col overflow-hidden" style={{ animationDelay: `${delay}ms` }}>
       <Link href={`/products/${p.slug}`} className="relative block aspect-[4/5] overflow-hidden bg-cream" aria-label={p.name}>
@@ -22,10 +20,7 @@ export default function ProductCard({ p, delay = 0 }) {
         <h3 className="text-lg font-semibold"><Link href={`/products/${p.slug}`}>{p.name}</Link></h3>
         <p className="text-xs">{p.tamilName} · {p.weight}</p>
         <p className="mt-1 text-xl font-bold"><ProductPrice product={p} /></p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button className="btn-primary" disabled={out || !ready} onClick={() => add(p.slug, 1)}>Add to Cart</button>
-          <button className="btn-accent" disabled={out || !ready} onClick={buyNow}>Buy Now</button>
-        </div>
+        <button className="btn-primary mt-3" disabled={out || !ready} onClick={() => add(p.slug, 1)}>Add to Cart</button>
         <button onClick={() => setQuick(true)} className="mt-2 text-sm font-semibold text-forest underline">Quick view</button>
       </div>
       {quick && (

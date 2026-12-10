@@ -5,6 +5,8 @@ import StoreImage from '@/components/StoreImage';
 import curryHero from '../public/images/curry-hero.webp';
 import moringaHero from '../public/images/moringa-hero.webp';
 import paruppuHero from '../public/images/paruppu-hero.webp';
+import idliHero from '../public/images/idli-podi-hero.webp';
+import kolambuHero from '../public/images/veetu-kolambu-milagai-podi-hero.webp';
 import { getProducts, getSettings } from '@/lib/storefront';
 import { SITE } from '@/lib/site';
 import { FAQ, faqSchema } from '@/lib/schema';
@@ -25,10 +27,16 @@ const REVIEWS = [
 
 const WHY = [['🏡', 'Homemade Taste', 'Small-batch podi made the way it is made at home.'], ['🌿', 'Carefully Selected Ingredients', 'Curry leaves, moringa leaves, dals and spices – listed in full on every pack.'], ['🚫', 'No Added Preservatives', 'As stated on our packaging.'], ['🎨', 'No Added Colours', 'As stated on our packaging.']];
 const LEAVES = [['4%', '8%', '-20deg', '0s'], ['90%', '14%', '30deg', '1.2s'], ['8%', '70%', '15deg', '2s'], ['86%', '76%', '-35deg', '.6s']];
+const HERO_PACKS = new Map([
+  ['curry-leaf-podi', curryHero], ['moringa-podi', moringaHero], ['paruppu-podi', paruppuHero],
+  ['idli-podi', idliHero], ['veetu-kolambu-milagai-podi', kolambuHero],
+]);
 
 export default async function Home() {
   const [catalogue, s] = await Promise.all([getProducts(), getSettings()]);
   const products = catalogue.filter(p => p.active), faq = FAQ(s);
+  const heroProducts = [...HERO_PACKS.keys()].flatMap(slug => products.filter(p => p.slug === slug))
+    .concat(products.filter(p => !HERO_PACKS.has(p.slug)));
   return (
     <>
       <JsonLd data={faqSchema(s)} />
@@ -38,18 +46,23 @@ export default async function Home() {
           <div>
             <p className="font-semibold">{SITE.tagline} · {SITE.tagline2}</p>
             <h1 className="mt-3 text-5xl leading-[1.02] tracking-tight sm:text-6xl">Homemade podi.<br />Ready for hot rice.</h1>
-            <p className="mt-4 max-w-md text-lg">Pick curry leaf, moringa or paruppu podi. Mix a spoonful into hot rice with ghee, or serve it alongside idli and dosa.</p>
+            <p className="mt-4 max-w-md text-lg">Find a homemade podi for hot rice, a side for idli and dosa, or a masala for your next kolambu.</p>
             <div className="mt-6 flex flex-wrap gap-3"><Link href="/shop" className="btn-primary px-7 py-3 text-base">Shop Now</Link><Link href="#categories" className="btn-outline px-7 py-3 text-base">Browse flavours</Link></div>
             <p className="mt-5 text-sm font-semibold">🚚 Delivery Available Across India · {s.deliveryTime}{s.codEnabled && ' · COD available'}</p>
             {products[0] && <p className="text-sm"><ProductPrice product={products[0]} /> per {products[0].weight} pack</p>}
           </div>
-          <div className="relative mx-auto flex h-[260px] w-full max-w-md items-center justify-center sm:h-[420px] sm:items-end" aria-label="PODIKKAARAN Curry Leaf, Moringa and Paruppu podi pouches">
-            <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1 rotate-12 select-none text-2xl opacity-60 md:hidden">🌿</span>
-            <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-1 -rotate-12 select-none text-2xl opacity-60 md:hidden">🌿</span>
-            {[[curryHero, 'Curry Leaf Podi pouch', '-rotate-6 translate-x-6 z-10'], [moringaHero, 'Moringa Podi pouch', 'z-20 scale-110'], [paruppuHero, 'Paruppu Podi pouch', 'rotate-6 -translate-x-6 z-10']].map(([src, alt, cls], index) => (
-              <div key={src.src} className={`relative h-[230px] w-[34%] sm:h-[340px] ${cls}`}><Image src={src} alt={alt} fill priority={index === 1} unoptimized className="object-contain mix-blend-multiply drop-shadow-xl" /></div>
-            ))}
-          </div>
+          {heroProducts.length > 0 && <ul className="relative mx-auto flex w-full max-w-lg flex-wrap justify-center gap-x-2 gap-y-3 sm:gap-x-3" aria-label="PODIKKAARAN products">
+            {heroProducts.map((product, index) => {
+              const preview = HERO_PACKS.get(product.slug);
+              return <li key={product.slug} className="min-w-0 basis-[30%]">
+                <Link href={`/products/${product.slug}`} prefetch={false} className="group block h-full rounded-xl p-1 text-center text-forest hover:bg-white/40">
+                  <span className="relative block aspect-[4/5]"><Image src={preview || product.images[0] || '/images/logo.jpg'} alt="" fill
+                    sizes="(max-width: 639px) 30vw, 150px" priority={index === 0} unoptimized={Boolean(preview)} className="object-contain mix-blend-multiply transition-transform group-hover:scale-105" /></span>
+                  <span className="block text-xs font-semibold leading-snug sm:text-sm">{product.name}</span>
+                </Link>
+              </li>;
+            })}
+          </ul>}
         </div>
       </section>
 
@@ -57,7 +70,7 @@ export default async function Home() {
 
       <ComboOffers settings={s} products={products} />
 
-      <section id="categories" className="wrap scroll-mt-24 py-14"><Reveal><h2 className="text-3xl">Shop by Category</h2><p className="mt-1">Three everyday podis, one for every plate.</p></Reveal>
+      <section id="categories" className="wrap scroll-mt-24 py-14"><Reveal><h2 className="text-3xl">Shop by Category</h2><p className="mt-1">Find a flavour for your next meal.</p></Reveal>
         <div className="mt-6 grid gap-5 sm:grid-cols-3">
           {products.map((p, i) => (
             <Reveal key={p.slug} delay={i * 80}><Link href={`/products/${p.slug}`} className="card lift group block overflow-hidden">

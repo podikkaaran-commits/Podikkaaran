@@ -25,13 +25,9 @@ export default function ComboOffers({ settings, products }) {
               {quote && <p className="text-sm"><del>{rupee(quote.originalPrice)}</del> <b className="text-forest">{quote.example ? 'Example price ' : quote.varies ? 'From ' : 'Offer price '}{rupee(quote.price)}</b>
                 <span className="block">Save {rupee(quote.savings)} ({quote.percent}%){quote.varies ? ' on this selection' : ''}</span></p>}
               <p className="flex-1 text-sm">{combo.description}</p>
-              {quote ? <>
+              {quote ? (
                 <Link prefetch={false} className="btn-primary" href={'/combos/' + combo.slug}>{combo.type === 'fixed' ? 'View combo' : 'Customize Combo'}</Link>
-                <div className="grid grid-cols-2 gap-2 text-center text-xs font-semibold">
-                  <Link prefetch={false} className="rounded-full border border-forest/40 py-2 text-forest" href={'/combos/' + combo.slug + '?intent=add'}>Add to Cart</Link>
-                  <Link prefetch={false} className="rounded-full border border-forest/40 py-2 text-forest" href={'/combos/' + combo.slug + '?intent=buy'}>Buy Now</Link>
-                </div>
-              </> : <p className="text-sm font-semibold">Currently unavailable</p>}
+              ) : <p className="text-sm font-semibold">Currently unavailable</p>}
             </div>
           </article>
         ))}
